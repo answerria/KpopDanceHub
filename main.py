@@ -47,8 +47,6 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMar
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-PROXY_URL = "http://127.0.0.1:10809"
-
 from flask import Flask
 from threading import Thread
 
@@ -119,7 +117,7 @@ async def main():
     await create_halls_table()
     await add_halls_approval_column()
     await create_costumes_table()
-    session = AiohttpSession(proxy=PROXY_URL)
+    session = AiohttpSession()
     bot = Bot(token=BOT_TOKEN, session=session)
     dp = Dispatcher()
 
