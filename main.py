@@ -49,6 +49,22 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 
 PROXY_URL = "http://127.0.0.1:10809"
 
+from flask import Flask
+from threading import Thread
+
+app = Flask('')
+
+@app.route('/')
+def home():
+    return "Бот работает! ❄️"
+
+def run():
+    app.run(host='0.0.0.0', port=8080)
+
+def keep_alive():
+    t = Thread(target=run)
+    t.start()
+
 class ProfileForm(StatesGroup):
     name = State()
     experience = State()
