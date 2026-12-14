@@ -49,6 +49,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 
 from flask import Flask
 from threading import Thread
+from waitress import serve
 
 app = Flask('')
 
@@ -57,11 +58,11 @@ def home():
     return "Бот работает! ❄️"
 
 def run():
-    app.run(host='0.0.0.0', port=8080)
-    app.run(host='0.0.0.0', port=port, use_reloader=False)
+    port = int(os.environ.get("PORT", 8080))
+    serve(app, host='0.0.0.0', port=port, threads=4)
 
 def keep_alive():
-    t = Thread(target=run)
+    t = Thread(target=run, daemon=True)
     t.start()
 
 class ProfileForm(StatesGroup):
