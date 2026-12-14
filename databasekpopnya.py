@@ -1,6 +1,6 @@
 import os
 import inspect
-from libsql_client import create_client_async
+from libsql_client import libsql_client
 
 _client = None
 
@@ -12,7 +12,7 @@ async def get_client():
         token = os.getenv("TURSO_AUTH_TOKEN")
         if not url:
             raise RuntimeError("Не задана переменная TURSO_DATABASE_URL")
-        c = create_client_async(url=url, auth_token=token)
+        c = libsql_client.create_client(url=url, auth_token=token)
         if inspect.isawaitable(c):
             c = await c
         _client = c
