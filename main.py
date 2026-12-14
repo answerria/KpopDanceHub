@@ -55,7 +55,7 @@ app = Flask('')
 
 @app.route('/')
 def home():
-    return "Бот работает! ❄️"
+    return "OK", 200
 
 def run():
     port = int(os.environ.get("PORT", 8080))
