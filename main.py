@@ -58,6 +58,7 @@ def home():
 
 def run():
     app.run(host='0.0.0.0', port=8080)
+    app.run(host='0.0.0.0', port=port, use_reloader=False)
 
 def keep_alive():
     t = Thread(target=run)
@@ -2073,4 +2074,5 @@ async def main():
 
 
 if __name__ == "__main__":
+    keep_alive()
     asyncio.run(main())
