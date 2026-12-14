@@ -4,3 +4,4 @@ aiohttp
 aiosqlite
 flask
 staypresent[prod]
+libsql-client
