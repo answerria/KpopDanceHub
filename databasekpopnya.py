@@ -1,6 +1,6 @@
 import os
 import inspect
-from libsql_client import libsql_client
+import libsql_client
 
 _client = None
 
