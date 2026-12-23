@@ -126,13 +126,7 @@ async def main():
     
     MENU_BUTTONS = {"👤 Мой профиль", "📅 Афиша", "📰 Кпоп Липецк", "🏢 Аренда залов", "💕 Костюмы и пошив", "🎥 Видеографы", "❄️ Проекты", "📹 Челленджи", "✏️ Редактировать профиль", "📝 Мои объявления", "⚙️ Настройки приватности", "🗑️ Удалить профиль", "⬅️ Назад", "👥 Все пользователи", "📊 Статистика", "🏢 Модерация залов", "💕 Модерация костюмов", "⚙️ Модерация проектов", "✏️ Изменить имя", "💃 Изменить опыт", "🎂 Изменить возраст", "📝 Изменить описание", "🔗 Изменить соцсети", "✅ Да, удалить", "❌ Нет, оставить"}
 
-    @dp.message.middleware()
-    async def reset_state_middleware(handler, event, data):
-        if isinstance(event, types.Message) and event.text in MENU_BUTTONS:
-            state = data.get("state")
-            if state is not None and await state.get_state() is not None:
-                await state.clear()
-        return await handler(event, data)
+    
 
     ADMIN_IDS_STR = os.getenv("ADMIN_ID", "")
 
@@ -730,7 +724,8 @@ async def main():
             await message.answer("❌ Ошибка при сохранении.")
 
     @dp.message(F.text == "📅 Афиша")
-    async def afisha_handler(message: types.Message):
+    async def afisha_handler(message: types.Message, state: FSMContext):
+        await state.clear()  # ← ДОБАВИТЬ ЭТУ СТРОКУ
         channel_link = "https://t.me/+Hf1hUk0oq4MyOGUy"
 
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -746,7 +741,8 @@ async def main():
         )
 
     @dp.message(F.text == "📹 Челленджи")
-    async def challenges_handler(message: types.Message):
+    async def challenges_handler(message: types.Message, state: FSMContext):
+        await state.clear()  # ← ДОБАВИТЬ
         channel_link = "https://t.me/+rRlBp8wbG6RjMjQy"
 
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -762,8 +758,8 @@ async def main():
         )
 
     @dp.message(F.text == "📰 Кпоп Липецк")
-    async def news_handler(message: types.Message):
-        # Пока ставим заглушку — ссылку вставим, когда создашь канал
+    async def news_handler(message: types.Message, state: FSMContext):
+        await state.clear()  # ← ДОБАВИТЬ
         channel_link = "https://t.me/+o6LkMR8Y27A4Zjhi"
 
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -779,7 +775,8 @@ async def main():
         )
 
     @dp.message(F.text == "🏢 Аренда залов")
-    async def halls_handler(message: types.Message):
+    async def halls_handler(message: types.Message, state: FSMContext):
+        await state.clear()  # ← ДОБАВИТЬ
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📋 Все залы", callback_data="halls_all")],
             [InlineKeyboardButton(text="➕ Добавить зал", callback_data="halls_add")]
