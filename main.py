@@ -44,6 +44,7 @@ from databasekpopnya import (
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
+
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 
@@ -65,6 +66,7 @@ def keep_alive():
     t = Thread(target=run, daemon=True)
     t.start()
 
+
 class ProfileForm(StatesGroup):
     name = State()
     experience = State()
@@ -78,8 +80,10 @@ class EditProfileForm(StatesGroup):
     description = State()
     socials = State()
 
+
 class DeleteProfileForm(StatesGroup):
-        confirm = State()
+    confirm = State()
+
 
 class HallForm(StatesGroup):
     name = State()
@@ -89,6 +93,7 @@ class HallForm(StatesGroup):
     description = State()
     contact = State()
     photo = State()
+
 
 class CostumeForm(StatesGroup):
     category = State()
@@ -100,6 +105,7 @@ class CostumeForm(StatesGroup):
     contact = State()
     photo = State()
 
+
 class ProjectForm(StatesGroup):
     kind = State()
     title = State()
@@ -107,6 +113,7 @@ class ProjectForm(StatesGroup):
     description = State()
     video = State()
     contact = State()
+
 
 async def main():
     print("Запуск бота...")
@@ -119,6 +126,7 @@ async def main():
     await create_halls_table()
     await add_halls_approval_column()
     await create_costumes_table()
+
     session = AiohttpSession()
     bot = Bot(token=BOT_TOKEN, session=session)
     dp = Dispatcher()
@@ -220,8 +228,13 @@ async def main():
             parse_mode="HTML"
         )
 
+    # ============================================================
+    # КНОПКИ ГЛАВНОГО МЕНЮ — ВЫШЕ FSM-ОБРАБОТЧИКОВ
+    # ============================================================
+
     @dp.message(F.text == "👤 Мой профиль")
     async def show_profile(message: types.Message, state: FSMContext):
+        await state.clear()
         profile = await get_profile_full(message.from_user.id)
 
         if not profile:
@@ -262,7 +275,6 @@ async def main():
         await state.clear()
         user_id = message.from_user.id
 
-        # Получаем все объявления и фильтруем по автору
         all_costumes = await get_all_costumes()
         my_posts = [c for c in all_costumes if c.get('created_by') == user_id]
 
@@ -282,7 +294,6 @@ async def main():
         await message.answer(f"📝 <b>Мои объявления:</b> {len(my_posts)}\n", parse_mode="HTML")
 
         for post in my_posts:
-            # Определяем категорию
             if post['category'] == 'sewing':
                 cat_text = "✂️ Пошив на заказ"
             elif post['category'] == 'order':
@@ -315,52 +326,174 @@ async def main():
             else:
                 await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
 
-    @dp.callback_query(F.data.startswith("my_post_delete_"))
-    async def my_post_delete_handler(callback: types.CallbackQuery):
-        post_id = int(callback.data.split("_")[3])
-
-        # Проверяем, что пост принадлежит пользователю
-        post = await get_costume_by_id(post_id)
-
-        if not post or post.get('created_by') != callback.from_user.id:
-            await callback.answer("⛔ Это не твоё объявление.", show_alert=True)
-            return
-
-        # Показываем подтверждение
-        text = (
-            f"⚠️ <b>Удалить объявление?</b>\n\n"
-            f"👤 {post['title']}\n\n"
-            f"Это действие нельзя отменить."
-        )
+    @dp.message(F.text == "📅 Афиша")
+    async def afisha_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+        channel_link = "https://t.me/+Hf1hUk0oq4MyOGUy"
 
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="✅ Да, удалить", callback_data=f"confirm_my_post_delete_{post_id}")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_my_post_delete")]
+            [InlineKeyboardButton(text="📅 Перейти в канал Афиши", url=channel_link)]
         ])
 
-        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
-        await callback.answer()
+        await message.answer(
+            "📅 <b>Афиша мероприятий</b>\n\n"
+            "Все актуальные мероприятия K-pop сообщества в одном канале!\n"
+            "Нажми кнопку ниже, чтобы перейти:",
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
 
-    @dp.callback_query(F.data.startswith("confirm_my_post_delete_"))
-    async def confirm_my_post_delete_handler(callback: types.CallbackQuery):
-        post_id = int(callback.data.split("_")[4])
+    @dp.message(F.text == "📹 Челленджи")
+    async def challenges_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+        channel_link = "https://t.me/+rRlBp8wbG6RjMjQy"
 
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📹 Перейти в канал Челленджей", url=channel_link)]
+        ])
 
-        post = await get_costume_by_id(post_id)
+        await message.answer(
+            "📹 <b>Челленджи</b>\n\n"
+            "Все танцевальные челленджи K-pop сообщества в одном канале!\n"
+            "Нажми кнопку ниже, чтобы перейти:",
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
 
-        if not post or post.get('created_by') != callback.from_user.id:
-            await callback.answer("⛔ Это не твоё объявление.", show_alert=True)
+    @dp.message(F.text == "📰 Кпоп Липецк")
+    async def news_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+        channel_link = "https://t.me/+o6LkMR8Y27A4Zjhi"
+
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📰 Перейти в канал Новостей", url=channel_link)]
+        ])
+
+        await message.answer(
+            "📰 <b>Новости города</b>\n\n"
+            "Все важные новости K-pop сообщества в одном канале!\n"
+            "Нажми кнопку ниже, чтобы перейти:",
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
+
+    @dp.message(F.text == "🏢 Аренда залов")
+    async def halls_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📋 Все залы", callback_data="halls_all")],
+            [InlineKeyboardButton(text="➕ Добавить зал", callback_data="halls_add")]
+        ])
+
+        await message.answer(
+            "🏢 <b>Аренда залов</b>\n\n"
+            "Найди идеальный зал для тренировки или сдай свой!",
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
+
+    @dp.message(F.text == "💕 Костюмы и пошив")
+    async def costumes_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+
+        is_admin = message.from_user.id in ADMIN_IDS
+
+        if is_admin:
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="✂️ Пошив", callback_data="costume_category_sewing"),
+                 InlineKeyboardButton(text="📋 Заказ", callback_data="costume_category_order")],
+                [InlineKeyboardButton(text="➕ Подать", callback_data="costume_add"),
+                 InlineKeyboardButton(text="⚙️ Управление", callback_data="costume_admin_panel")]
+            ])
+        else:
+            keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="✂️ Пошив", callback_data="costume_category_sewing"),
+                 InlineKeyboardButton(text="📋 Заказ", callback_data="costume_category_order")],
+                [InlineKeyboardButton(text="➕ Подать", callback_data="costume_add")]
+            ])
+
+        await message.answer(
+            "💕 <b>Костюмы и пошив</b>\n\n"
+            "• ✂️ Пошив на заказ — мастера, которые шьют костюмы\n"
+            "• 📋 Заказ на пошив — объявления от тех, кто ищет мастера\n\n"
+            "Выбери раздел:",
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
+
+    @dp.message(F.text == "🎥 Видеографы")
+    async def videographers_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+        is_admin = message.from_user.id in ADMIN_IDS
+
+        videographers = await get_costumes_by_category("videographer")
+
+        if not videographers:
+            buttons = []
+            row = [InlineKeyboardButton(text="➕ Подать объявление", callback_data="videographer_add")]
+            if is_admin:
+                row.append(InlineKeyboardButton(text="⚙️ Управление", callback_data="videographer_admin"))
+            buttons.append(row)
+
+            await message.answer(
+                "🎥 <b>Видеографы</b>\n\n"
+                "Пока нет объявлений в этой категории.\n\n"
+                "Хочешь стать первым? Нажми кнопку ниже!",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+                parse_mode="HTML"
+            )
             return
 
-        await delete_costume(post_id)
+        text = "🎥 <b>Видеографы</b>\n\n"
+        text += f"Найдено объявлений: {len(videographers)}\n\n"
+        text += "━━━━━━━━━━━━━━━━━━\n\n"
 
-        await callback.message.edit_text("🗑️ Объявление удалено.", reply_markup=None)
-        await callback.answer()
+        for i, v in enumerate(videographers, 1):
+            text += (
+                f"<b>{i}. {v['title']}</b>\n"
+                f"📞 {v['contact']}\n"
+                f"🎬 Работы: {v['description']}\n\n"
+                f"━━━━━━━━━━━━━━━━━━\n\n"
+            )
 
-    @dp.callback_query(F.data == "cancel_my_post_delete")
-    async def cancel_my_post_delete_handler(callback: types.CallbackQuery):
-        await callback.message.edit_text("Удаление отменено.", reply_markup=None)
-        await callback.answer()
+        buttons = [[InlineKeyboardButton(text="➕ Подать объявление", callback_data="videographer_add")]]
+        if is_admin:
+            buttons.append([InlineKeyboardButton(text="⚙️ Управление", callback_data="videographer_admin")])
+
+        await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML")
+
+    PROJECT_KINDS = {
+        "search": "🔎 Ищу танцора в кавер",
+        "profile": "📋 Анкета танцора"
+    }
+
+    @dp.message(F.text == "❄️ Проекты")
+    async def projects_handler(message: types.Message, state: FSMContext):
+        await state.clear()
+        is_admin = message.from_user.id in ADMIN_IDS
+
+        buttons = [
+            [InlineKeyboardButton(text="🔎 Ищу танцора в кавер", callback_data="proj_page_search_0")],
+            [InlineKeyboardButton(text="📋 Анкеты танцоров", callback_data="proj_page_profile_0")],
+            [InlineKeyboardButton(text="➕ Подать объявление", callback_data="project_add")],
+        ]
+        if is_admin:
+            buttons.append([InlineKeyboardButton(text="⚙️ Модерация проектов", callback_data="project_admin_panel")])
+
+        await message.answer(
+            "❄️ <b>Проекты</b>\n\n"
+            "Собери команду для кавера!\n\n"
+            "• 🔎 Ищу танцора — объявления от тех, кто собирает состав\n"
+            "• 📋 Анкеты танцоров — люди, которые ищут кавер\n\n"
+            "Объявления листаются кнопками ◀️ ▶️ 👇",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+            parse_mode="HTML"
+        )
+
+    # ============================================================
+    # FSM: АНКЕТА ПРОФИЛЯ
+    # ============================================================
 
     @dp.message(ProfileForm.name)
     async def process_name(message: types.Message, state: FSMContext):
@@ -374,14 +507,11 @@ async def main():
         await message.answer("Отлично! \n\n3. Сколько тебе лет?\n(Если не хочешь указывать, напиши '-')")
         await state.set_state(ProfileForm.age)
 
-
-
     @dp.message(ProfileForm.age)
     async def process_age(message: types.Message, state: FSMContext):
         await state.update_data(age=message.text)
         user_data = await state.get_data()
 
-        # Сохраняем анкету
         await save_profile(
             message.from_user.id,
             user_data['name'],
@@ -398,6 +528,10 @@ async def main():
 
         await message.answer(profile_text)
         await state.clear()
+
+    # ============================================================
+    # РЕДАКТИРОВАНИЕ ПРОФИЛЯ
+    # ============================================================
 
     @dp.message(F.text == "✏️ Редактировать профиль")
     async def edit_profile_handler(message: types.Message, state: FSMContext):
@@ -473,6 +607,36 @@ async def main():
         await state.clear()
         await message.answer("✅ Возраст изменён!")
 
+    @dp.message(F.text == "📝 Изменить описание")
+    async def edit_description(message: types.Message, state: FSMContext):
+        await message.answer("Введи новое описание о себе:\n")
+        await state.set_state(EditProfileForm.description)
+
+    @dp.message(EditProfileForm.description)
+    async def save_new_description(message: types.Message, state: FSMContext):
+        success = await update_profile_field(message.from_user.id, 'description', message.text)
+
+        if success:
+            await state.clear()
+            await message.answer("✅ Описание изменено!")
+        else:
+            await message.answer("❌ Ошибка при сохранении.")
+
+    @dp.message(F.text == "🔗 Изменить соцсети")
+    async def edit_socials(message: types.Message, state: FSMContext):
+        await message.answer("Введи свои соцсети:\n")
+        await state.set_state(EditProfileForm.socials)
+
+    @dp.message(EditProfileForm.socials)
+    async def save_new_socials(message: types.Message, state: FSMContext):
+        success = await update_profile_field(message.from_user.id, 'social_links', message.text)
+
+        if success:
+            await state.clear()
+            await message.answer("✅ Соцсети изменены!")
+        else:
+            await message.answer("❌ Ошибка при сохранении.")
+
     @dp.message(F.text == "🗑️ Удалить профиль")
     async def delete_profile_handler(message: types.Message, state: FSMContext):
         await state.set_state(DeleteProfileForm.confirm)
@@ -511,6 +675,106 @@ async def main():
             "Главное меню:",
             reply_markup=main_menu
         )
+
+    # ============================================================
+    # ПРИВАТНОСТЬ
+    # ============================================================
+
+    @dp.message(F.text == "⚙️ Настройки приватности")
+    async def privacy_settings(message: types.Message):
+        profile = await get_profile_full(message.from_user.id)
+        if not profile:
+            await message.answer("Сначала создай анкету через 👤 Мой профиль")
+            return
+
+        age_status = "🔒 Скрыт" if profile['hide_age'] == 1 else "🔓 Видно всем"
+        socials_status = "🔓 Видно всем" if profile['visibility_socials'] == 1 else "🔒 Скрыты"
+
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=f"Возраст: {age_status}", callback_data="toggle_age")],
+            [InlineKeyboardButton(text=f"Соцсети: {socials_status}", callback_data="toggle_socials")],
+            [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_profile")]
+        ])
+
+        await message.answer(
+            "⚙️ <b>Настройки приватности</b>\n\n"
+            "Нажми на кнопку, чтобы изменить настройку:",
+            reply_markup=keyboard,
+            parse_mode="HTML"
+        )
+
+    @dp.callback_query(F.data == "toggle_age")
+    async def toggle_age_handler(callback: types.CallbackQuery):
+        new_value = await toggle_hide_age(callback.from_user.id)
+
+        profile = await get_profile_full(callback.from_user.id)
+        age_status = "🔒 Скрыт" if profile['hide_age'] == 1 else "🔓 Видно всем"
+        socials_status = "🔓 Видно всем" if profile['visibility_socials'] == 1 else "🔒 Скрыты"
+
+        new_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=f"Возраст: {age_status}", callback_data="toggle_age")],
+            [InlineKeyboardButton(text=f"Соцсети: {socials_status}", callback_data="toggle_socials")],
+            [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_profile")]
+        ])
+
+        await callback.message.edit_text(
+            "⚙️ <b>Настройки приватности</b>\n\n"
+            "Нажми на кнопку, чтобы изменить настройку:",
+            reply_markup=new_keyboard,
+            parse_mode="HTML"
+        )
+        await callback.answer()
+
+    @dp.callback_query(F.data == "toggle_socials")
+    async def toggle_socials_handler(callback: types.CallbackQuery):
+        new_value = await toggle_visibility_socials(callback.from_user.id)
+        profile = await get_profile_full(callback.from_user.id)
+        age_status = "🔒 Скрыт" if profile['hide_age'] == 1 else "🔓 Видно всем"
+        socials_status = "🔓 Видно всем" if profile['visibility_socials'] == 1 else "🔒 Скрыты"
+
+        new_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=f"Возраст: {age_status}", callback_data="toggle_age")],
+            [InlineKeyboardButton(text=f"Соцсети: {socials_status}", callback_data="toggle_socials")],
+            [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_profile")]
+        ])
+
+        await callback.message.edit_text(
+            "⚙️ <b>Настройки приватности</b>\n\n"
+            "Нажми на кнопку, чтобы изменить настройку:",
+            reply_markup=new_keyboard,
+            parse_mode="HTML"
+        )
+        await callback.answer()
+
+    @dp.callback_query(F.data == "back_to_profile")
+    async def back_to_profile_handler(callback: types.CallbackQuery):
+        await callback.answer()
+
+        profile = await get_profile_full(callback.from_user.id)
+
+        if not profile:
+            await callback.message.delete()
+            await callback.message.answer("Анкета не найдена", reply_markup=profile_menu)
+            return
+
+        name = profile.get('name') or "Не указано"
+        exp = profile.get('experience') or "Не указано"
+        age = profile.get('age') or "Не указан"
+
+        text = (
+            f"👤 <b>{name}</b>\n\n"
+            f"💃 Опыт: {exp}\n"
+            f"🎂 Возраст: {age}\n\n"
+            f"Нужно ли что-то изменить?"
+        )
+
+        await callback.message.delete()
+
+        await callback.message.answer(text, reply_markup=profile_menu, parse_mode="HTML")
+
+    # ============================================================
+    # АДМИНКА
+    # ============================================================
 
     @dp.message(F.text == "👥 Все пользователи")
     async def all_users_handler(message: types.Message):
@@ -573,194 +837,9 @@ async def main():
             f"⏳ Без анкеты: {stats['without_profiles']}\n\n"
         )
 
-    @dp.message(F.text == "⚙️ Настройки приватности")
-    async def privacy_settings(message: types.Message):
-        profile = await get_profile_full(message.from_user.id)
-        if not profile:
-            await message.answer("Сначала создай анкету через 👤 Мой профиль")
-            return
-
-        age_status = "🔒 Скрыт" if profile['hide_age'] == 1 else "🔓 Видно всем"
-        socials_status = "🔓 Видно всем" if profile['visibility_socials'] == 1 else "🔒 Скрыты"
-
-        # Создаём inline-клавиатуру (кнопки под сообщением)
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"Возраст: {age_status}", callback_data="toggle_age")],
-            [InlineKeyboardButton(text=f"Соцсети: {socials_status}", callback_data="toggle_socials")],
-            [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_profile")]
-        ])
-
-        await message.answer(
-            "⚙️ <b>Настройки приватности</b>\n\n"
-            "Нажми на кнопку, чтобы изменить настройку:",
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
-
-    @dp.callback_query(F.data == "toggle_age")
-    async def toggle_age_handler(callback: types.CallbackQuery):
-        # Переключаем возраст в базе
-        new_value = await toggle_hide_age(callback.from_user.id)
-
-        # Получаем обновлённый профиль
-        profile = await get_profile_full(callback.from_user.id)
-        age_status = "🔒 Скрыт" if profile['hide_age'] == 1 else "🔓 Видно всем"
-        socials_status = "🔓 Видно всем" if profile['visibility_socials'] == 1 else "🔒 Скрыты"
-
-        # Создаём новую клавиатуру с обновлённым текстом
-        new_keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"Возраст: {age_status}", callback_data="toggle_age")],
-            [InlineKeyboardButton(text=f"Соцсети: {socials_status}", callback_data="toggle_socials")],
-            [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_profile")]
-        ])
-
-        await callback.message.edit_text(
-            "⚙️ <b>Настройки приватности</b>\n\n"
-            "Нажми на кнопку, чтобы изменить настройку:",
-            reply_markup=new_keyboard,
-            parse_mode="HTML"
-        )
-        await callback.answer()
-
-    @dp.callback_query(F.data == "toggle_socials")
-    async def toggle_socials_handler(callback: types.CallbackQuery):
-        new_value = await toggle_visibility_socials(callback.from_user.id)
-        profile = await get_profile_full(callback.from_user.id)
-        age_status = "🔒 Скрыт" if profile['hide_age'] == 1 else "🔓 Видно всем"
-        socials_status = "🔓 Видно всем" if profile['visibility_socials'] == 1 else "🔒 Скрыты"
-
-        new_keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"Возраст: {age_status}", callback_data="toggle_age")],
-            [InlineKeyboardButton(text=f"Соцсети: {socials_status}", callback_data="toggle_socials")],
-            [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_profile")]
-        ])
-
-        await callback.message.edit_text(
-            "⚙️ <b>Настройки приватности</b>\n\n"
-            "Нажми на кнопку, чтобы изменить настройку:",
-            reply_markup=new_keyboard,
-            parse_mode="HTML"
-        )
-        await callback.answer()
-
-    @dp.callback_query(F.data == "back_to_profile")
-    async def back_to_profile_handler(callback: types.CallbackQuery):
-        await callback.answer()
-
-        profile = await get_profile_full(callback.from_user.id)
-
-        if not profile:
-            await callback.message.delete()
-            await callback.message.answer("Анкета не найдена", reply_markup=profile_menu)
-            return
-
-        name = profile.get('name') or "Не указано"
-        exp = profile.get('experience') or "Не указано"
-        age = profile.get('age') or "Не указан"
-
-        text = (
-            f"👤 <b>{name}</b>\n\n"
-            f"💃 Опыт: {exp}\n"
-            f"🎂 Возраст: {age}\n\n"
-            f"Нужно ли что-то изменить?"
-        )
-
-        await callback.message.delete()
-
-        await callback.message.answer(text, reply_markup=profile_menu, parse_mode="HTML")
-
-    @dp.message(F.text == "📝 Изменить описание")
-    async def edit_description(message: types.Message, state: FSMContext):
-        await message.answer("Введи новое описание о себе:\n")
-        await state.set_state(EditProfileForm.description)
-
-    @dp.message(EditProfileForm.description)
-    async def save_new_description(message: types.Message, state: FSMContext):
-        success = await update_profile_field(message.from_user.id, 'description', message.text)
-
-        if success:
-            await state.clear()
-            await message.answer("✅ Описание изменено!")
-        else:
-            await message.answer("❌ Ошибка при сохранении.")
-
-    @dp.message(F.text == "🔗 Изменить соцсети")
-    async def edit_socials(message: types.Message, state: FSMContext):
-        await message.answer("Введи свои соцсети:\n")
-        await state.set_state(EditProfileForm.socials)
-
-    @dp.message(EditProfileForm.socials)
-    async def save_new_socials(message: types.Message, state: FSMContext):
-        success = await update_profile_field(message.from_user.id, 'social_links', message.text)
-
-        if success:
-            await state.clear()
-            await message.answer("✅ Соцсети изменены!")
-        else:
-            await message.answer("❌ Ошибка при сохранении.")
-
-    @dp.message(F.text == "📅 Афиша")
-    async def afisha_handler(message: types.Message):
-        channel_link = "https://t.me/+Hf1hUk0oq4MyOGUy"
-
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📅 Перейти в канал Афиши", url=channel_link)]
-        ])
-
-        await message.answer(
-            "📅 <b>Афиша мероприятий</b>\n\n"
-            "Все актуальные мероприятия K-pop сообщества в одном канале!\n"
-            "Нажми кнопку ниже, чтобы перейти:",
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
-
-    @dp.message(F.text == "📹 Челленджи")
-    async def challenges_handler(message: types.Message):
-        channel_link = "https://t.me/+rRlBp8wbG6RjMjQy"
-
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📹 Перейти в канал Челленджей", url=channel_link)]
-        ])
-
-        await message.answer(
-            "📹 <b>Челленджи</b>\n\n"
-            "Все танцевальные челленджи K-pop сообщества в одном канале!\n"
-            "Нажми кнопку ниже, чтобы перейти:",
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
-
-    @dp.message(F.text == "📰 Кпоп Липецк")
-    async def news_handler(message: types.Message):
-        # Пока ставим заглушку — ссылку вставим, когда создашь канал
-        channel_link = "https://t.me/+o6LkMR8Y27A4Zjhi"
-
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📰 Перейти в канал Новостей", url=channel_link)]
-        ])
-
-        await message.answer(
-            "📰 <b>Новости города</b>\n\n"
-            "Все важные новости K-pop сообщества в одном канале!\n"
-            "Нажми кнопку ниже, чтобы перейти:",
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
-
-    @dp.message(F.text == "🏢 Аренда залов")
-    async def halls_handler(message: types.Message):
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📋 Все залы", callback_data="halls_all")],
-            [InlineKeyboardButton(text="➕ Добавить зал", callback_data="halls_add")]
-        ])
-
-        await message.answer(
-            "🏢 <b>Аренда залов</b>\n\n"
-            "Найди идеальный зал для тренировки или сдай свой!",
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
+    # ============================================================
+    # ЗАЛЫ
+    # ============================================================
 
     @dp.callback_query(F.data == "halls_add")
     async def add_hall_start(callback: types.CallbackQuery, state: FSMContext):
@@ -817,7 +896,6 @@ async def main():
 
     @dp.message(HallForm.photo)
     async def hall_photo(message: types.Message, state: FSMContext):
-
         photo_file_id = None
         if message.photo:
             photo_file_id = message.photo[-1].file_id
@@ -827,10 +905,8 @@ async def main():
         data = await state.get_data()
 
         is_admin = message.from_user.id in ADMIN_IDS
-
         is_approved = 1 if is_admin else 0
 
-        # Сохраняем в базу
         await add_hall(
             name=data['name'],
             address=data['address'],
@@ -914,7 +990,6 @@ async def main():
                 [InlineKeyboardButton(text="❌ Отклонить", callback_data=f"reject_hall_{hall['id']}")]
             ])
 
-            # Если есть фото, отправляем с фото
             if hall['photo_file_id']:
                 await message.answer_photo(hall['photo_file_id'], caption=text, reply_markup=keyboard,
                                            parse_mode="HTML")
@@ -993,7 +1068,6 @@ async def main():
                 f"📞 Контакт: {hall['contact']}"
             )
 
-            # Если админ — добавляем кнопку удаления
             if is_admin:
                 keyboard = InlineKeyboardMarkup(inline_keyboard=[
                     [InlineKeyboardButton(text="🗑️ Удалить зал", callback_data=f"delete_hall_{hall['id']}")]
@@ -1022,7 +1096,6 @@ async def main():
             await callback.answer("❌ Зал не найден.", show_alert=True)
             return
 
-        # Показываем подтверждение
         text = (
             f"⚠️ <b>Удалить зал?</b>\n\n"
             f"📍 {hall['name']}\n"
@@ -1054,6 +1127,9 @@ async def main():
     async def cancel_delete_hall_handler(callback: types.CallbackQuery):
         await callback.answer("Удаление отменено")
 
+    # ============================================================
+    # КОСТЮМЫ И ПОШИВ
+    # ============================================================
 
     @dp.callback_query(F.data == "costume_category_sewing")
     async def show_sewing_costumes(callback: types.CallbackQuery):
@@ -1239,7 +1315,6 @@ async def main():
         data = await state.get_data()
 
         if data.get('category') == "videographer":
-            # Для видеографа этот шаг не должен срабатывать, но на всякий случай
             await message.answer("4. Твой юзернейм для связи ")
             await state.set_state(CostumeForm.contact)
         elif data.get('category') == "sewing":
@@ -1342,35 +1417,6 @@ async def main():
                     parse_mode="HTML"
                 )
 
-    @dp.message(F.text == "💕 Костюмы и пошив")
-    async def costumes_handler(message: types.Message, state: FSMContext):
-        await state.clear()
-
-        is_admin = message.from_user.id in ADMIN_IDS
-
-        if is_admin:
-            keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="✂️ Пошив", callback_data="costume_category_sewing"),
-                 InlineKeyboardButton(text="📋 Заказ", callback_data="costume_category_order")],
-                [InlineKeyboardButton(text="➕ Подать", callback_data="costume_add"),
-                 InlineKeyboardButton(text="⚙️ Управление", callback_data="costume_admin_panel")]
-            ])
-        else:
-            keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="✂️ Пошив", callback_data="costume_category_sewing"),
-                 InlineKeyboardButton(text="📋 Заказ", callback_data="costume_category_order")],
-                [InlineKeyboardButton(text="➕ Подать", callback_data="costume_add")]
-            ])
-
-        await message.answer(
-            "💕 <b>Костюмы и пошив</b>\n\n"
-            "• ✂️ Пошив на заказ — мастера, которые шьют костюмы\n"
-            "• 📋 Заказ на пошив — объявления от тех, кто ищет мастера\n\n"
-            "Выбери раздел:",
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
-
     @dp.callback_query(F.data.startswith("approve_costume_"))
     async def approve_costume_handler(callback: types.CallbackQuery):
         if callback.from_user.id not in ADMIN_IDS:
@@ -1380,7 +1426,6 @@ async def main():
         parts = callback.data.split("_")
         costume_id = int(parts[-1])
 
-        # Получаем пост, чтобы узнать автора
         costume = await get_costume_by_id(costume_id)
 
         await approve_costume(costume_id)
@@ -1389,7 +1434,6 @@ async def main():
         await callback.message.answer("✅ Объявление одобрено и опубликовано!", reply_markup=admin_menu)
         await callback.answer()
 
-        # Уведомляем автора
         if costume and costume.get('created_by'):
             try:
                 await bot.send_message(
@@ -1400,7 +1444,7 @@ async def main():
                     parse_mode="HTML"
                 )
             except Exception:
-                pass  # Если пользователь не запускал бота — ничего не делаем
+                pass
 
     @dp.callback_query(F.data.startswith("reject_costume_"))
     async def reject_costume_handler(callback: types.CallbackQuery):
@@ -1411,7 +1455,6 @@ async def main():
         parts = callback.data.split("_")
         costume_id = int(parts[-1])
 
-        # Получаем пост, чтобы узнать автора
         costume = await get_costume_by_id(costume_id)
 
         await reject_costume(costume_id)
@@ -1420,7 +1463,6 @@ async def main():
         await callback.message.answer("❌ Объявление отклонено и удалено.", reply_markup=admin_menu)
         await callback.answer()
 
-        # Уведомляем автора
         if costume and costume.get('created_by'):
             try:
                 await bot.send_message(
@@ -1596,48 +1638,9 @@ async def main():
                 else:
                     await callback.message.answer(text, reply_markup=keyboard, parse_mode="HTML")
 
-    # ===== ВИДЕОГРАФЫ =====
-    @dp.message(F.text == "🎥 Видеографы")
-    async def videographers_handler(message: types.Message, state: FSMContext):
-        await state.clear()
-        is_admin = message.from_user.id in ADMIN_IDS
-
-        videographers = await get_costumes_by_category("videographer")
-
-        if not videographers:
-            buttons = []
-            row = [InlineKeyboardButton(text="➕ Подать объявление", callback_data="videographer_add")]
-            if is_admin:
-                row.append(InlineKeyboardButton(text="⚙️ Управление", callback_data="videographer_admin"))
-            buttons.append(row)
-
-            await message.answer(
-                "🎥 <b>Видеографы</b>\n\n"
-                "Пока нет объявлений в этой категории.\n\n"
-                "Хочешь стать первым? Нажми кнопку ниже!",
-                reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
-                parse_mode="HTML"
-            )
-            return
-
-        # Собираем ВСЕ объявления в одно сообщение
-        text = "🎥 <b>Видеографы</b>\n\n"
-        text += f"Найдено объявлений: {len(videographers)}\n\n"
-        text += "━━━━━━━━━━━━━━━━━━\n\n"
-
-        for i, v in enumerate(videographers, 1):
-            text += (
-                f"<b>{i}. {v['title']}</b>\n"
-                f"📞 {v['contact']}\n"
-                f"🎬 Работы: {v['description']}\n\n"
-                f"━━━━━━━━━━━━━━━━━━\n\n"
-            )
-
-        buttons = [[InlineKeyboardButton(text="➕ Подать объявление", callback_data="videographer_add")]]
-        if is_admin:
-            buttons.append([InlineKeyboardButton(text="⚙️ Управление", callback_data="videographer_admin")])
-
-        await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML")
+    # ============================================================
+    # ВИДЕОГРАФЫ
+    # ============================================================
 
     @dp.callback_query(F.data == "videographer_add")
     async def videographer_add_start(callback: types.CallbackQuery, state: FSMContext):
@@ -1653,109 +1656,6 @@ async def main():
         await state.update_data(category="videographer")
         await state.set_state(CostumeForm.title)
 
-    @dp.message(CostumeForm.title)
-    async def videographer_title(message: types.Message, state: FSMContext):
-        data = await state.get_data()
-        if data.get('category') != "videographer":
-            return
-
-        await state.update_data(title=message.text)
-        await message.answer("2. Опиши свои услуги ")
-        await state.set_state(CostumeForm.description)
-
-    @dp.message(CostumeForm.description)
-    async def videographer_description(message: types.Message, state: FSMContext):
-        data = await state.get_data()
-        if data.get('category') != "videographer":
-            return
-
-        await state.update_data(description=message.text)
-        await message.answer("3. Отправь фото/видео примеров твоих работ (или напиши '-', если нет)")
-        await state.set_state(CostumeForm.photo)
-
-    @dp.message(CostumeForm.photo)
-    async def videographer_photo(message: types.Message, state: FSMContext):
-        data = await state.get_data()
-        if data.get('category') != "videographer":
-            return
-
-        photo_file_id = None
-        if message.photo:
-            photo_file_id = message.photo[-1].file_id
-
-        await state.update_data(photo=photo_file_id)
-        await message.answer("4. Твой юзернейм для связи ")
-        await state.set_state(CostumeForm.contact)
-
-    @dp.message(CostumeForm.description)
-    async def videographer_description(message: types.Message, state: FSMContext):
-        data = await state.get_data()
-        if data.get('category') != "videographer":
-            return
-
-        await state.update_data(description=message.text)
-        await message.answer("3. Отправь фото/видео примеров твоих работ (или напиши '-', если нет)")
-        await state.set_state(CostumeForm.photo)
-
-    @dp.message(CostumeForm.photo)
-    async def videographer_photo(message: types.Message, state: FSMContext):
-        data = await state.get_data()
-        if data.get('category') != "videographer":
-            return
-
-        photo_file_id = None
-        if message.photo:
-            photo_file_id = message.photo[-1].file_id
-
-        await state.update_data(photo=photo_file_id)
-        await message.answer("4. Твой юзернейм для связи ")
-        await state.set_state(CostumeForm.contact)
-
-    @dp.message(CostumeForm.contact)
-    async def videographer_contact(message: types.Message, state: FSMContext):
-        data = await state.get_data()
-        if data.get('category') != "videographer":
-            return
-
-        await state.update_data(contact=message.text)
-
-        is_admin = message.from_user.id in ADMIN_IDS
-        is_approved = 1 if is_admin else 0
-
-        await add_costume(
-            category="videographer",
-            title=data['title'],
-            description=data['description'],
-            price="",
-            size="",
-            city="",
-            contact=data['contact'],
-            photo_file_id=data.get('photo'),
-            created_by=message.from_user.id,
-            is_approved=is_approved
-        )
-
-        await state.clear()
-
-        if is_admin:
-            await message.answer(
-                "✅ <b>Объявление опубликовано!</b>\n\n"
-                f"🎥 {data['title']}\n"
-                f"📞 {data['contact']}\n\n"
-                "Теперь другие пользователи увидят твоё объявление!",
-                reply_markup=main_menu,
-                parse_mode="HTML"
-            )
-        else:
-            await message.answer(
-                "✅ <b>Объявление отправлено на модерацию!</b>\n\n"
-                f"🎥 {data['title']}\n"
-                f"📞 {data['contact']}\n\n"
-                "Администратор проверит и опубликует.",
-                reply_markup=main_menu,
-                parse_mode="HTML"
-            )
-
     @dp.callback_query(F.data == "videographer_admin")
     async def videographer_admin_panel(callback: types.CallbackQuery):
         if callback.from_user.id not in ADMIN_IDS:
@@ -1764,7 +1664,6 @@ async def main():
 
         await callback.answer()
 
-        # Получаем одобренные и на модерации
         all_videographers = await get_costumes_by_category("videographer")
         pending = await get_pending_costumes()
         pending_videographers = [v for v in pending if v.get('category') == 'videographer']
@@ -1778,7 +1677,6 @@ async def main():
             )
             return
 
-        # Одобренные
         if all_videographers:
             text = "✅ <b>Опубликованные:</b>\n\n"
             for i, v in enumerate(all_videographers, 1):
@@ -1791,7 +1689,7 @@ async def main():
 
             for v in all_videographers:
                 keyboard = InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text=f"🗑️ Удалить", callback_data=f"delete_costume_{v['id']}")]
+                    [InlineKeyboardButton(text="🗑️ Удалить", callback_data=f"delete_costume_{v['id']}")]
                 ])
                 await callback.message.answer(
                     f"Удалить: <b>{v['title']}</b>",
@@ -1799,7 +1697,6 @@ async def main():
                     parse_mode="HTML"
                 )
 
-        # На модерации
         if pending_videographers:
             text = "⏳ <b>На модерации:</b>\n\n"
             for i, v in enumerate(pending_videographers, 1):
@@ -1821,34 +1718,9 @@ async def main():
                     parse_mode="HTML"
                 )
 
-    # ===== ПРОЕКТЫ =====
-    PROJECT_KINDS = {
-        "search": "🔎 Ищу танцора в кавер",
-        "profile": "📋 Анкета танцора"
-    }
-
-    @dp.message(F.text == "❄️ Проекты")
-    async def projects_handler(message: types.Message, state: FSMContext):
-        await state.clear()
-        is_admin = message.from_user.id in ADMIN_IDS
-
-        buttons = [
-            [InlineKeyboardButton(text="🔎 Ищу танцора в кавер", callback_data="proj_page_search_0")],
-            [InlineKeyboardButton(text="📋 Анкеты танцоров", callback_data="proj_page_profile_0")],
-            [InlineKeyboardButton(text="➕ Подать объявление", callback_data="project_add")],
-        ]
-        if is_admin:
-            buttons.append([InlineKeyboardButton(text="⚙️ Модерация проектов", callback_data="project_admin_panel")])
-
-        await message.answer(
-            "❄️ <b>Проекты</b>\n\n"
-            "Собери команду для кавера!\n\n"
-            "• 🔎 Ищу танцора — объявления от тех, кто собирает состав\n"
-            "• 📋 Анкеты танцоров — люди, которые ищут кавер\n\n"
-            "Объявления листаются кнопками ◀️ ▶️ 👇",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
-            parse_mode="HTML"
-        )
+    # ============================================================
+    # ПРОЕКТЫ
+    # ============================================================
 
     @dp.callback_query(F.data.startswith("proj_page_"))
     async def show_projects_page(callback: types.CallbackQuery):
@@ -2067,6 +1939,54 @@ async def main():
                 await message.answer_video(p['photo_file_id'], caption=text, reply_markup=keyboard, parse_mode="HTML")
             else:
                 await message.answer(text, reply_markup=keyboard, parse_mode="HTML")
+
+    # ============================================================
+    # МОИ ОБЪЯВЛЕНИЯ — УДАЛЕНИЕ
+    # ============================================================
+
+    @dp.callback_query(F.data.startswith("my_post_delete_"))
+    async def my_post_delete_handler(callback: types.CallbackQuery):
+        post_id = int(callback.data.split("_")[3])
+
+        post = await get_costume_by_id(post_id)
+
+        if not post or post.get('created_by') != callback.from_user.id:
+            await callback.answer("⛔ Это не твоё объявление.", show_alert=True)
+            return
+
+        text = (
+            f"⚠️ <b>Удалить объявление?</b>\n\n"
+            f"👤 {post['title']}\n\n"
+            f"Это действие нельзя отменить."
+        )
+
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Да, удалить", callback_data=f"confirm_my_post_delete_{post_id}")],
+            [InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_my_post_delete")]
+        ])
+
+        await callback.message.edit_text(text, reply_markup=keyboard, parse_mode="HTML")
+        await callback.answer()
+
+    @dp.callback_query(F.data.startswith("confirm_my_post_delete_"))
+    async def confirm_my_post_delete_handler(callback: types.CallbackQuery):
+        post_id = int(callback.data.split("_")[4])
+
+        post = await get_costume_by_id(post_id)
+
+        if not post or post.get('created_by') != callback.from_user.id:
+            await callback.answer("⛔ Это не твоё объявление.", show_alert=True)
+            return
+
+        await delete_costume(post_id)
+
+        await callback.message.edit_text("🗑️ Объявление удалено.", reply_markup=None)
+        await callback.answer()
+
+    @dp.callback_query(F.data == "cancel_my_post_delete")
+    async def cancel_my_post_delete_handler(callback: types.CallbackQuery):
+        await callback.message.edit_text("Удаление отменено.", reply_markup=None)
+        await callback.answer()
 
     print("Бот запущен и ожидает сообщения...")
     await add_privacy_columns()
