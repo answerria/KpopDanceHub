@@ -725,13 +725,11 @@ async def main():
 
     @dp.message(F.text == "📅 Афиша")
     async def afisha_handler(message: types.Message, state: FSMContext):
-        await state.clear()  # ← ДОБАВИТЬ ЭТУ СТРОКУ
+        await state.clear()
         channel_link = "https://t.me/+Hf1hUk0oq4MyOGUy"
-
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📅 Перейти в канал Афиши", url=channel_link)]
         ])
-
         await message.answer(
             "📅 <b>Афиша мероприятий</b>\n\n"
             "Все актуальные мероприятия K-pop сообщества в одном канале!\n"
@@ -742,13 +740,11 @@ async def main():
 
     @dp.message(F.text == "📹 Челленджи")
     async def challenges_handler(message: types.Message, state: FSMContext):
-        await state.clear()  # ← ДОБАВИТЬ
+        await state.clear()
         channel_link = "https://t.me/+rRlBp8wbG6RjMjQy"
-
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📹 Перейти в канал Челленджей", url=channel_link)]
         ])
-
         await message.answer(
             "📹 <b>Челленджи</b>\n\n"
             "Все танцевальные челленджи K-pop сообщества в одном канале!\n"
@@ -759,13 +755,11 @@ async def main():
 
     @dp.message(F.text == "📰 Кпоп Липецк")
     async def news_handler(message: types.Message, state: FSMContext):
-        await state.clear()  # ← ДОБАВИТЬ
+        await state.clear()
         channel_link = "https://t.me/+o6LkMR8Y27A4Zjhi"
-
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📰 Перейти в канал Новостей", url=channel_link)]
         ])
-
         await message.answer(
             "📰 <b>Новости города</b>\n\n"
             "Все важные новости K-pop сообщества в одном канале!\n"
@@ -776,12 +770,11 @@ async def main():
 
     @dp.message(F.text == "🏢 Аренда залов")
     async def halls_handler(message: types.Message, state: FSMContext):
-        await state.clear()  # ← ДОБАВИТЬ
+        await state.clear()
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📋 Все залы", callback_data="halls_all")],
             [InlineKeyboardButton(text="➕ Добавить зал", callback_data="halls_add")]
         ])
-
         await message.answer(
             "🏢 <b>Аренда залов</b>\n\n"
             "Найди идеальный зал для тренировки или сдай свой!",
