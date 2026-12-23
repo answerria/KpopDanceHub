@@ -185,6 +185,7 @@ async def main():
 
     print("Бот создан!")
         # Сброс состояния при нажатии кнопок меню во время заполнения формы
+        # Middleware для сброса состояния при нажатии кнопок меню
     MENU_BUTTONS = {
         "👤 Мой профиль", "📅 Афиша", "📰 Кпоп Липецк", "🏢 Аренда залов",
         "💕 Костюмы и пошив", "🎥 Видеографы", "❄️ Проекты", "📹 Челленджи",
@@ -196,11 +197,13 @@ async def main():
         "✅ Да, удалить", "❌ Нет, оставить"
     }
 
-    @dp.message(F.text.in_(MENU_BUTTONS), F.state)
-    async def clear_state_on_menu_click(message: types.Message, state: FSMContext):
-        await state.clear()
-        await message.answer("⚠️ Заполнение прервано. Выбери раздел в меню.", reply_markup=main_menu)
-
+    @dp.message.middleware()
+    async def clear_state_middleware(handler, event, data):
+        if isinstance(event, types.Message) and event.text in MENU_BUTTONS:
+            state = data.get('state')
+            if state and await state.get_state() is not None:
+                await state.clear()
+        return await handler(event, data)
     @dp.message(CommandStart())
     async def command_start_handler(message: types.Message, state: FSMContext):
         await state.clear()
