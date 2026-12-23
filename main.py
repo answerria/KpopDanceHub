@@ -123,9 +123,6 @@ async def main():
     bot = Bot(token=BOT_TOKEN, session=session)
     dp = Dispatcher()
 
-    
-    
-
     ADMIN_IDS_STR = os.getenv("ADMIN_ID", "")
 
     ADMIN_IDS = {
@@ -187,20 +184,7 @@ async def main():
     )
 
     print("Бот создан!")
-        # Сброс состояния при нажатии кнопок меню во время заполнения формы
-        # Middleware для сброса состояния при нажатии кнопок меню
-    MENU_BUTTONS = {
-        "👤 Мой профиль", "📅 Афиша", "📰 Кпоп Липецк", "🏢 Аренда залов",
-        "💕 Костюмы и пошив", "🎥 Видеографы", "❄️ Проекты", "📹 Челленджи",
-        "✏️ Редактировать профиль", "📝 Мои объявления", "⚙️ Настройки приватности",
-        "🗑️ Удалить профиль", "⬅️ Назад", "👥 Все пользователи", "📊 Статистика",
-        "🏢 Модерация залов", "💕 Модерация костюмов", "⚙️ Модерация проектов",
-        "✏️ Изменить имя", "💃 Изменить опыт", "🎂 Изменить возраст",
-        "📝 Изменить описание", "🔗 Изменить соцсети",
-        "✅ Да, удалить", "❌ Нет, оставить"
-    }
 
-    
     @dp.message(CommandStart())
     async def command_start_handler(message: types.Message, state: FSMContext):
         await state.clear()
@@ -716,12 +700,13 @@ async def main():
             await message.answer("❌ Ошибка при сохранении.")
 
     @dp.message(F.text == "📅 Афиша")
-    async def afisha_handler(message: types.Message, state: FSMContext):
-        await state.clear()
+    async def afisha_handler(message: types.Message):
         channel_link = "https://t.me/+Hf1hUk0oq4MyOGUy"
+
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📅 Перейти в канал Афиши", url=channel_link)]
         ])
+
         await message.answer(
             "📅 <b>Афиша мероприятий</b>\n\n"
             "Все актуальные мероприятия K-pop сообщества в одном канале!\n"
@@ -731,12 +716,13 @@ async def main():
         )
 
     @dp.message(F.text == "📹 Челленджи")
-    async def challenges_handler(message: types.Message, state: FSMContext):
-        await state.clear()
+    async def challenges_handler(message: types.Message):
         channel_link = "https://t.me/+rRlBp8wbG6RjMjQy"
+
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📹 Перейти в канал Челленджей", url=channel_link)]
         ])
+
         await message.answer(
             "📹 <b>Челленджи</b>\n\n"
             "Все танцевальные челленджи K-pop сообщества в одном канале!\n"
@@ -746,12 +732,14 @@ async def main():
         )
 
     @dp.message(F.text == "📰 Кпоп Липецк")
-    async def news_handler(message: types.Message, state: FSMContext):
-        await state.clear()
+    async def news_handler(message: types.Message):
+        # Пока ставим заглушку — ссылку вставим, когда создашь канал
         channel_link = "https://t.me/+o6LkMR8Y27A4Zjhi"
+
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📰 Перейти в канал Новостей", url=channel_link)]
         ])
+
         await message.answer(
             "📰 <b>Новости города</b>\n\n"
             "Все важные новости K-pop сообщества в одном канале!\n"
@@ -761,12 +749,12 @@ async def main():
         )
 
     @dp.message(F.text == "🏢 Аренда залов")
-    async def halls_handler(message: types.Message, state: FSMContext):
-        await state.clear()
+    async def halls_handler(message: types.Message):
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📋 Все залы", callback_data="halls_all")],
             [InlineKeyboardButton(text="➕ Добавить зал", callback_data="halls_add")]
         ])
+
         await message.answer(
             "🏢 <b>Аренда залов</b>\n\n"
             "Найди идеальный зал для тренировки или сдай свой!",
