@@ -157,11 +157,10 @@ async def main():
     }
 
     @dp.message(F.text.in_(MENU_BUTTONS))
-    async def clear_state_on_menu_click(message: types.Message, state: FSMContext):
-        current_state = await state.get_state()
-        if current_state is not None:
+    async def clear_state_on_menu_click(message: types.Message, state: FSMContext, handler):
+        if await state.get_state() is not None:
             await state.clear()
-
+        return await handler.next(message)
     # --- /start ---
     @dp.message(CommandStart())
     async def command_start_handler(message: types.Message, state: FSMContext):
