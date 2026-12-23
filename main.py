@@ -124,8 +124,6 @@ async def main():
     dp = Dispatcher()
 
     
-    MENU_BUTTONS = {"👤 Мой профиль", "📅 Афиша", "📰 Кпоп Липецк", "🏢 Аренда залов", "💕 Костюмы и пошив", "🎥 Видеографы", "❄️ Проекты", "📹 Челленджи", "✏️ Редактировать профиль", "📝 Мои объявления", "⚙️ Настройки приватности", "🗑️ Удалить профиль", "⬅️ Назад", "👥 Все пользователи", "📊 Статистика", "🏢 Модерация залов", "💕 Модерация костюмов", "⚙️ Модерация проектов", "✏️ Изменить имя", "💃 Изменить опыт", "🎂 Изменить возраст", "📝 Изменить описание", "🔗 Изменить соцсети", "✅ Да, удалить", "❌ Нет, оставить"}
-
     
 
     ADMIN_IDS_STR = os.getenv("ADMIN_ID", "")
@@ -202,13 +200,7 @@ async def main():
         "✅ Да, удалить", "❌ Нет, оставить"
     }
 
-    @dp.message.middleware()
-    async def clear_state_middleware(handler, event, data):
-        if isinstance(event, types.Message) and event.text in MENU_BUTTONS:
-            state = data.get('state')
-            if state and await state.get_state() is not None:
-                await state.clear()
-        return await handler(event, data)
+    
     @dp.message(CommandStart())
     async def command_start_handler(message: types.Message, state: FSMContext):
         await state.clear()
