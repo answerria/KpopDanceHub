@@ -123,6 +123,17 @@ async def main():
     bot = Bot(token=BOT_TOKEN, session=session)
     dp = Dispatcher()
 
+    
+    MENU_BUTTONS = {"👤 Мой профиль", "📅 Афиша", "📰 Кпоп Липецк", "🏢 Аренда залов", "💕 Костюмы и пошив", "🎥 Видеографы", "❄️ Проекты", "📹 Челленджи", "✏️ Редактировать профиль", "📝 Мои объявления", "⚙️ Настройки приватности", "🗑️ Удалить профиль", "⬅️ Назад", "👥 Все пользователи", "📊 Статистика", "🏢 Модерация залов", "💕 Модерация костюмов", "⚙️ Модерация проектов", "✏️ Изменить имя", "💃 Изменить опыт", "🎂 Изменить возраст", "📝 Изменить описание", "🔗 Изменить соцсети", "✅ Да, удалить", "❌ Нет, оставить"}
+
+    @dp.message.middleware()
+    async def reset_state_middleware(handler, event, data):
+        if isinstance(event, types.Message) and event.text in MENU_BUTTONS:
+            state = data.get("state")
+            if state is not None and await state.get_state() is not None:
+                await state.clear()
+        return await handler(event, data)
+
     ADMIN_IDS_STR = os.getenv("ADMIN_ID", "")
 
     ADMIN_IDS = {
